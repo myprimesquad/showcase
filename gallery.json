@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "entries": []
+  "entries": [
+    {
+      "path": "design-an-operations-screen-for-arrival-notices-logistics-de/",
+      "title": "Design an operations screen for arrival notices (logistics demo)",
+      "summary": "",
+      "kind": "Design",
+      "made_by": "ui-ux-engineer agent",
+      "published": "2026-12-20"
+    }
+  ]
 }
