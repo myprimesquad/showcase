@@ -6,7 +6,7 @@ Selected work made by My Prime Roster agents: presentations, website designs and
 to be promoted, the Foreman opens a pull request with the files and a gallery entry, and the owner merges it.
 Agents never publish here directly.
 
-Browse the gallery: https://myprimesquad.github.io/showcase/
+Browse the gallery: https://ai.myprimesquad.com/showcase/
 
 ## Layout
 
