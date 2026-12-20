@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triad prototype: human + agent workforce development (fictional data)</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#5f5e59; --card:#ffffff; --line:#e4e1d8; --accent:#3b5bdb; --on-accent:#ffffff; --accent-2:#0a7a5a; --soft:#f1efe8;
+    --c-belief:#3b5bdb; --c-perc:#b45309; --c-evid:#0a7a5a; --warn:#b42318; --gab:#4c3fb5; --mic:#9a3412; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#151614; --fg:#ecebe6; --muted:#a3a198; --card:#1e1f1c; --line:#3a3b35; --accent:#8aa0ff; --on-accent:#10131f; --accent-2:#4fd1a5; --soft:#262723;
+    --c-belief:#8aa0ff; --c-perc:#f0a24b; --c-evid:#4fd1a5; --warn:#ff8a7a; --gab:#b4abff; --mic:#ffa56b; color-scheme:dark; } }
+  *,*::before,*::after { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  nav { position:sticky; top:0; z-index:5; display:flex; gap:.25rem; align-items:center; overflow-x:auto; padding:.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); }
+  nav a { flex:none; padding:.3rem .7rem; border-radius:99px; color:var(--muted); text-decoration:none; font-size:.9rem; }
+  nav a:focus-visible, nav a:hover { color:var(--fg); outline:2px solid var(--accent); outline-offset:1px; }
+  nav .pill { margin-left:auto; flex:none; font-size:.8rem; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:.15rem .6rem; }
+  section { max-width:1180px; margin:0 auto; padding:2.5rem 1.25rem; scroll-margin-top:3rem; }
+  h1 { font-size:clamp(1.8rem,4.5vw,2.8rem); line-height:1.12; margin:0 0 .8rem; }
+  h2 { font-size:clamp(1.4rem,3.2vw,2rem); line-height:1.2; margin:0 0 .6rem; }
+  h3 { font-size:1.02rem; margin:0 0 .5rem; }
+  h1:focus, h2:focus { outline:none; }
+  p { margin:.3rem 0; max-width:70ch; }
+  .lede { font-size:1.1rem; color:var(--muted); }
+  .muted { color:var(--muted); }
+  .small { font-size:.85rem; }
+  .assumption { border-left:3px solid var(--accent-2); padding-left:.8rem; color:var(--muted); font-size:.88rem; margin-top:.8rem; }
+  .grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
+  .panel { grid-column:span 6; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.1rem; min-width:0; }
+  .panel.w4 { grid-column:span 4; } .panel.w12 { grid-column:span 12; } .panel.w8 { grid-column:span 8; }
+  @media (max-width:900px) { .panel, .panel.w4, .panel.w8 { grid-column:span 12; } }
+  button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.4rem .75rem; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+  button.ghost { background:transparent; }
+  button[aria-pressed="true"], button[aria-current="true"] { border-color:var(--accent); background:var(--soft); font-weight:600; }
+  select { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.4rem .5rem; max-width:100%; }
+  .row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+  .banner { background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:.6rem .9rem; font-size:.92rem; margin:.8rem 0; }
+  .guide { list-style:none; margin:1rem 0 0; padding:0; display:grid; gap:.6rem; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); counter-reset:s; }
+  .guide li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.8rem; display:flex; flex-direction:column; gap:.5rem; justify-content:space-between; }
+  .guide li::before { content:"Step " counter(s); font-size:.8rem; color:var(--muted); }
+  /* scope bar */
+  .scope { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.8rem 1rem; margin-top:1rem; }
+  .crumbs { display:flex; flex-wrap:wrap; gap:.4rem; align-items:stretch; }
+  .crumb { display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; font-size:.8rem; color:var(--muted); }
+  .crumb button, .crumb span.empty { font-size:.92rem; }
+  .crumb span.empty { padding:.4rem .75rem; border:1px dashed var(--line); border-radius:8px; }
+  .sep { align-self:flex-end; padding-bottom:.45rem; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; }
+  .chips button { display:flex; flex-direction:column; align-items:flex-start; text-align:left; line-height:1.3; }
+  .chips button span.s { font-size:.8rem; color:var(--muted); font-weight:400; }
+  /* stats */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:.6rem; margin:.4rem 0 .8rem; }
+  .tile { background:var(--soft); border-radius:10px; padding:.55rem .7rem; }
+  .tile b { display:block; font-size:1.5rem; line-height:1.2; }
+  .tile span { font-size:.82rem; color:var(--muted); }
+  /* gap list */
+  .list { list-style:none; margin:0; padding:0; display:grid; gap:.4rem; }
+  .list button { width:100%; display:flex; gap:.7rem; align-items:center; text-align:left; }
+  .av { flex:none; width:34px; height:34px; border-radius:50%; background:var(--soft); border:1px solid var(--line); display:grid; place-items:center; font-size:.78rem; font-weight:700; }
+  .grow { flex:1; min-width:0; }
+  .grow b, .grow span { display:block; }
+  .grow span { font-size:.84rem; color:var(--muted); }
+  .num { font-weight:700; font-size:1.15rem; white-space:nowrap; }
+  .pos { color:var(--warn); } .neg { color:var(--c-belief); }
+  .tag { display:inline-block; font-size:.78rem; border:1px solid var(--line); border-radius:99px; padding:0 .5rem; color:var(--muted); background:var(--card); }
+  .tag.gab { color:var(--gab); border-color:var(--gab); } .tag.mic { color:var(--mic); border-color:var(--mic); }
+  .tag.ok { color:var(--accent-2); border-color:var(--accent-2); }
+  /* funnel */
+  .funnel { display:grid; gap:.35rem; }
+  .fstep { display:grid; grid-template-columns:130px 1fr 80px; gap:.6rem; align-items:center; font-size:.9rem; }
+  .fbar { height:22px; background:var(--soft); border-radius:6px; overflow:hidden; }
+  .fbar i { display:block; height:100%; background:var(--accent); border-radius:6px; min-width:2px; }
+  @media (max-width:520px) { .fstep { grid-template-columns:100px 1fr 66px; } }
+  /* svg */
+  figure { margin:0; }
+  figcaption { color:var(--muted); font-size:.85rem; margin-top:.4rem; }
+  svg { display:block; width:100%; height:auto; }
+  .t { font:12.5px system-ui,sans-serif; fill:var(--muted); }
+  .tb { font:600 13px system-ui,sans-serif; fill:var(--fg); }
+  .grid-l { stroke:var(--line); stroke-width:1; fill:none; }
+  .ln { fill:none; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round; }
+  @keyframes draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  .in .ln.anim { stroke-dasharray:1; animation:draw 1s ease forwards; }
+  .legend { display:flex; flex-wrap:wrap; gap:.4rem 1rem; font-size:.85rem; color:var(--muted); margin-top:.4rem; }
+  .legend i { display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:.3rem; }
+  .callout { background:var(--soft); border-radius:10px; padding:.6rem .8rem; margin-top:.6rem; font-size:.95rem; }
+  /* profile */
+  .phead { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+  .phead .av { width:56px; height:56px; font-size:1.1rem; }
+  .lens { display:grid; grid-template-columns:150px 1fr 96px; gap:.2rem .6rem; align-items:center; font-size:.9rem; padding:.45rem 0; border-top:1px solid var(--line); }
+  .lens .bars { display:grid; gap:3px; }
+  .lens .b { height:8px; border-radius:4px; background:var(--soft); position:relative; }
+  .lens .b i { position:absolute; inset:0 auto 0 0; border-radius:4px; }
+  .lens .g { text-align:right; font-size:.85rem; }
+  .lensrow-head { display:grid; grid-template-columns:150px 1fr 96px; font-size:.8rem; color:var(--muted); gap:.6rem; }
+  @media (max-width:520px) { .lens, .lensrow-head { grid-template-columns:104px 1fr 88px; } }
+  .meter { height:12px; background:var(--soft); border-radius:6px; overflow:hidden; margin:.2rem 0 .6rem; }
+  .meter i { display:block; height:100%; background:var(--accent-2); }
+  .rec { border:1px solid var(--line); border-radius:12px; padding:1rem; background:var(--card); display:flex; flex-direction:column; gap:.5rem; }
+  .rec.done { border-color:var(--accent-2); }
+  .recs { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:1rem; margin-top:1rem; }
+  .next { margin-top:1.2rem; }
+  /* force */
+  .arcs { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .arcs button { text-align:left; padding:.8rem 1rem; border-width:2px; }
+  .arcs .gab { border-color:var(--gab); } .arcs .mic { border-color:var(--mic); }
+  .arcs b { font-size:1.15rem; display:block; }
+  .layer { border-left:4px solid var(--line); padding:.2rem 0 .2rem .9rem; margin-top:.9rem; }
+  .agents { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .agents button { display:flex; flex-direction:column; align-items:flex-start; gap:.15rem; text-align:left; min-width:170px; }
+  .agents button.gab { border-left:5px solid var(--gab); } .agents button.mic { border-left:5px solid var(--mic); }
+  .pchips { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.5rem; }
+  .pchips button { font-size:.88rem; padding:.2rem .55rem; }
+  .spine { text-align:center; color:var(--muted); font-size:.85rem; margin:.4rem 0 0; }
+  footer { max-width:1180px; margin:0 auto; padding:1.5rem 1.25rem 3rem; color:var(--muted); font-size:.88rem; }
+  @media (max-width:600px) { .arcs { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } .in .ln.anim { animation:none !important; stroke-dasharray:none; } }
+</style>
+</head>
+<body>
+<nav aria-label="Sections">
+  <a href="#start">Start</a>
+  <a href="#dashboard">Dashboard</a>
+  <a href="#profile">Profile</a>
+  <a href="#recommendations">Recommendations</a>
+  <a href="#growth">Growth</a>
+  <a href="#force">Agentic force</a>
+  <span class="pill">Fictional data</span>
+</nav>
+
+<section id="start" data-section="Start">
+  <h1 tabindex="-1">Triad shows where belief, reputation and evidence disagree, then pairs each gap with an agent</h1>
+  <p class="lede">A clickable prototype for leaders and coaches such as Nic. Every competency is scored three ways: what we <b>believe</b> about ourselves, how others <b>perceive</b> us, and what the <b>evidence</b> shows. Agents are suggested to augment people, not replace them.</p>
+  <div class="banner" role="note"><b>All data is fictional.</b> Aldermere Group, its people, scores, dates and agents are invented for this demo; any resemblance to real people is coincidental. No logins, integrations, assessments or agent execution are real, and nothing is saved when you reload.</div>
+  <h2 style="font-size:1.1rem;margin-top:1.2rem">Follow the 3-minute demo story</h2>
+  <ol class="guide" id="guide"></ol>
+  <div class="row" style="margin-top:1rem"><button type="button" data-act="reset" class="ghost">Reset demo</button><span class="small muted">Two ways to read: click the steps above, or scroll. Every panel is clickable.</span></div>
+  <p class="assumption">Assumptions: layer names (Sense, Coach, Craft, Connect, Operate) and which Arc agent leads each agent are our illustration; the brief only names Gabriel, Michael and five layers. Expected lift is a made-up formula (0.35 × gap, max 14 points).</p>
+</section>
+
+<section id="dashboard" data-section="Dashboard">
+  <h2 id="dash-title" tabindex="-1">Welcome dashboard</h2>
+  <p class="lede" id="dash-sub"></p>
+  <div class="scope" aria-label="Scope switcher">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid">
+    <div class="panel w8"><h3>Triad radar: belief, perception and evidence</h3><div id="radar"></div><div class="row" id="compchips" role="group" aria-label="Focus competency"></div><div class="callout" id="radar-callout" aria-live="polite"></div></div>
+    <div class="panel w4"><h3>Pipeline: from assessment to measurable lift</h3><div class="funnel" id="funnel"></div><p class="small muted" id="funnel-note"></p></div>
+    <div class="panel"><h3>Largest awareness gaps <span class="muted small">(belief − evidence)</span></h3><ul class="list" id="awgaps"></ul></div>
+    <div class="panel"><h3>Largest reputation gaps <span class="muted small">(perception − evidence)</span></h3><ul class="list" id="rpgaps"></ul></div>
+    <div class="panel"><h3>Engagement and conversations</h3><div id="engage"></div></div>
+    <div class="panel"><h3>Promotion and readiness candidates</h3><ul class="list" id="promo"></ul></div>
+    <div class="panel"><h3>Human–agent collaboration trend</h3><div id="collab"></div></div>
+    <div class="panel"><h3>Agentic force summary</h3><div id="forcesum"></div></div>
+  </div>
+</section>
+
+<section id="profile" data-section="Person profile">
+  <h2 tabindex="-1" id="prof-title">Person profile</h2>
+  <div class="row"><label for="pick">Choose a person:</label><select id="pick"></select></div>
+  <div class="grid">
+    <div class="panel w12"><div class="phead" id="phead"></div></div>
+    <div class="panel w8"><h3>Three-lens scores per competency</h3><div class="lensrow-head"><span>Competency</span><span>Belief / Perception / Evidence</span><span style="text-align:right">Aware. gap</span></div><div id="lenses"></div>
+      <div class="legend"><span><i style="border-color:var(--c-belief)"></i>Belief</span><span><i style="border-color:var(--c-perc)"></i>Perception</span><span><i style="border-color:var(--c-evid)"></i>Evidence</span></div></div>
+    <div class="panel w4"><h3>Demonstrated learning style</h3><div id="style"></div><h3 style="margin-top:1rem">Development and educational readiness</h3><div id="ready"></div></div>
+    <div class="panel w12"><h3>Assigned agents</h3><div id="assigned"></div></div>
+  </div>
+</section>
+
+<section id="recommendations" data-section="Agent recommendations">
+  <h2 tabindex="-1" id="rec-title">Agent recommendations</h2>
+  <p class="lede" id="rec-sub"></p>
+  <div class="recs" id="recs"></div>
+  <p class="assumption">Expected lift is an illustrative estimate: 0.35 × awareness gap, capped at 14 points of evidence. It is not a measured result.</p>
+  <div class="next"><button type="button" class="primary" data-go="growth">See growth over 90 days →</button></div>
+</section>
+
+<section id="growth" data-section="Growth over time">
+  <h2 tabindex="-1" id="gr-title">Growth over time</h2>
+  <p class="lede" id="gr-sub"></p>
+  <div class="tiles" id="ba"></div>
+  <div class="grid" id="charts"></div>
+  <p class="assumption" id="gr-note"></p>
+  <div class="next"><button type="button" class="primary" data-go="force">See who each agent serves →</button></div>
+</section>
+
+<section id="force" data-section="Agentic force">
+  <h2 tabindex="-1" id="force-title">Gabriel and Michael lead five layers of agents, each serving named people</h2>
+  <p class="lede">Arc agents orchestrate the layers beneath them. Select an Arc agent or any agent to see the people it serves. Agents you approve on a profile appear here.</p>
+  <div class="arcs" id="arcs"></div>
+  <p class="spine" aria-hidden="true">▼ five layers beneath ▼</p>
+  <div id="layers"></div>
+  <div class="panel w12" style="margin-top:1rem" id="served" aria-live="polite"></div>
+  <p class="assumption">Agent names, layers and ownership are fictional placeholders for the prototype. Evidence Collector observes everyone, so it serves all 40 people.</p>
+  <div class="next"><button type="button" data-go="start">Back to the start ↑</button> <button type="button" data-go="dashboard">Back to the dashboard ↑</button></div>
+</section>
+
+<footer>Triad prototype · fictional data only · no data is stored or sent anywhere.</footer>
+
+<script>
+(function () {
+'use strict';
+/* ---------- helpers ---------- */
+var $ = function (s) { return document.querySelector(s); };
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+var R = Math.round;
+var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+var mean = function (a) { return a.length ? sum(a) / a.length : 0; };
+function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rnd(k) { var t = hash(k) + 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function nz(k, a) { return (rnd(k) * 2 - 1) * a; }
+var sgn = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v); };
+var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sample data (all fictional) ---------- */
+var COMPS = [
+  { id: 'sc', name: 'Strategic Communication', short: 'Strategic Comm.', aw: 24, rp: 21, base: 58 },
+  { id: 'dm', name: 'Decision Making', short: 'Decision Making', aw: 6, rp: 4, base: 64 },
+  { id: 'co', name: 'Collaboration', short: 'Collaboration', aw: 3, rp: 2, base: 68 },
+  { id: 'ad', name: 'Adaptability', short: 'Adaptability', aw: -1, rp: 0, base: 66 },
+  { id: 'df', name: 'Data Fluency', short: 'Data Fluency', aw: -6, rp: -3, base: 63 },
+  { id: 'ch', name: 'Coaching Others', short: 'Coaching Others', aw: 8, rp: 5, base: 60 },
+  { id: 'ex', name: 'Execution', short: 'Execution', aw: 2, rp: 3, base: 70 },
+  { id: 'in', name: 'Innovation', short: 'Innovation', aw: 9, rp: 5, base: 57 }
+];
+var CID = {}; COMPS.forEach(function (c) { CID[c.id] = c; });
+var ENT = { id: 'ent', name: 'Aldermere Group', level: 'enterprise' };
+var ORG = [
+  ['Brightfield', [
+    ['Marketing', [['Brand Studio', [['Dana Okafor', 'Head of Marketing'], ['Priya Nair', 'Brand Strategist'], ['Tomás Reyes', 'Content Designer'], ['Elin Haugen', 'Copywriter'], ['Marcus Bell', 'Campaign Manager']]],
+      ['Growth', [['Sofia Lindqvist', 'Growth Lead'], ['Kwame Mensah', 'Performance Marketer'], ['Hana Sato', 'Lifecycle Analyst'], ['Liam Brennan', 'SEO Specialist'], ['Ayesha Khan', 'Marketing Analyst']]]]],
+    ['Customer Operations', [['Support Desk', [['Rafael Duarte', 'Head of Customer Operations'], ['Mei Chen', 'Support Specialist'], ['Noah Fischer', 'Support Specialist'], ['Zainab Yusuf', 'Escalations Specialist'], ['Oliver Grant', 'Knowledge Editor']]],
+      ['Service Delivery', [['Ingrid Solheim', 'Service Delivery Lead'], ['Carlos Mendes', 'Onboarding Specialist'], ['Yuki Tanaka', 'Implementation Analyst'], ['Fatima Rahimi', 'Account Coordinator'], ['Ben Walsh', 'Process Analyst']]]]]]],
+  ['Calloway', [
+    ['Sales', [['Enterprise Accounts', [['Victor Alvarez', 'Head of Sales'], ['Chloe Dubois', 'Account Executive'], ['Arjun Mehta', 'Account Executive'], ['Nadia Petrova', 'Solutions Consultant'], ['Sam Okoye', 'Sales Operations Analyst']]],
+      ['Partnerships', [['Grace Kimani', 'Partnerships Lead'], ['Lars Nilsson', 'Partner Manager'], ['Isla Murray', 'Partner Manager'], ['Omar Haddad', 'Alliance Analyst'], ['Tessa Cole', 'Channel Coordinator']]]]],
+    ['Product', [['Platform', [['Helena Voss', 'Head of Product'], ['Dev Patel', 'Senior Engineer'], ['Aiko Nakamura', 'Product Manager'], ['Jonas Weber', 'Data Engineer'], ['Rosa Martínez', 'QA Lead']]],
+      ['Experience', [['Callum Reid', 'Design Lead'], ['Leila Farouk', 'UX Researcher'], ['Mateo Silva', 'Product Designer'], ['Anya Volkov', 'Front-end Engineer'], ['Theo Lambert', 'Content Strategist']]]]]]]
+];
+var LEVELS = ['enterprise', 'brand', 'dept', 'team', 'person'];
+var LNAME = { enterprise: 'Enterprise', brand: 'Brand', dept: 'Department', team: 'Team', person: 'Person' };
+var NODES = {}, PEOPLE = [], PID = {};
+NODES.ent = { id: 'ent', name: ENT.name, level: 'enterprise', parent: null, children: [], people: PEOPLE };
+(function build() {
+  var pi = 0, bi = 0, di = 0, ti = 0;
+  ORG.forEach(function (b) {
+    var bn = { id: 'b' + (++bi), name: b[0], level: 'brand', parent: 'ent', children: [], people: [] };
+    NODES[bn.id] = bn; NODES.ent.children.push(bn.id);
+    b[1].forEach(function (d) {
+      var dn = { id: 'd' + (++di), name: d[0], level: 'dept', parent: bn.id, children: [], people: [] };
+      NODES[dn.id] = dn; bn.children.push(dn.id);
+      var head = null;
+      d[1].forEach(function (t) {
+        var tn = { id: 't' + (++ti), name: t[0], level: 'team', parent: dn.id, children: [], people: [] };
+        NODES[tn.id] = tn; dn.children.push(tn.id);
+        var lead = null;
+        t[1].forEach(function (pp, k) {
+          var p = { id: 'p' + (pi < 9 ? '0' : '') + (++pi), name: pp[0], role: pp[1], team: tn, dept: dn, brand: bn, level: 'person' };
+          if (!head) head = p; if (!lead) lead = p;
+          p.reportsTo = k === 0 ? (p === head ? 'Chief Executive (not modelled)' : head.name + ', ' + head.role) : lead.name + ', ' + lead.role;
+          p.isManager = k === 0;
+          p.initials = pp[0].split(' ').map(function (w) { return w[0]; }).join('');
+          PEOPLE.push(p); PID[p.id] = p; bn.people.push(p); dn.people.push(p); tn.people.push(p);
+          NODES[p.id] = { id: p.id, name: p.name, level: 'person', parent: tn.id, children: [], people: [p] };
+          tn.children.push(p.id);
+        });
+      });
+    });
+  });
+})();
+var STYLES = ['Visual', 'Auditory', 'Reading / writing', 'Hands-on', 'Social'];
+var STYLE_HINT = { 'Visual': 'learns fastest from diagrams and worked examples', 'Auditory': 'learns fastest from spoken walkthroughs and discussion', 'Reading / writing': 'learns fastest from written guides and drafting', 'Hands-on': 'learns fastest by practising with immediate feedback', 'Social': 'learns fastest in conversation with peers and mentors' };
+
+(function scores() {
+  PEOPLE.forEach(function (p) {
+    p.sc = {};
+    COMPS.forEach(function (c) {
+      var k = p.id + c.id, pe = nz(p.id + 'pe', 7) + nz(k + 'pc', 3);
+      var ev = clamp(R(c.base + pe + nz(k + 'e', 6)), 32, 92);
+      var be = R(ev + c.aw + nz(k + 'b', 6)), pr = R(ev + c.rp + nz(k + 'p', 7));
+      if (c.id === 'sc' && p.dept.name === 'Marketing') be += 5;
+      be = Math.min(be, ev + 34); pr = Math.min(pr, ev + 29);
+      p.sc[c.id] = { b: clamp(be, 20, 98), p: clamp(pr, 20, 98), e: ev };
+    });
+  });
+  function set(pid, cid, b, pr, e) { PID[pid].sc[cid] = { b: b, p: pr, e: e }; }
+  set('p01', 'sc', 94, 80, 54); set('p01', 'ch', 84, 74, 58);          // Dana: largest awareness gap
+  set('p21', 'in', 72, 86, 52);                                         // Victor: largest reputation gap (seen higher)
+  set('p32', 'df', 70, 58, 82);                                         // Dev: seen lower than evidence
+  PEOPLE.forEach(function (p) {
+    var k = p.id;
+    p.dev = R(52 + rnd(k + 'dv') * 38); p.edu = R(48 + rnd(k + 'ed') * 42);
+    p.eng = R(58 + rnd(k + 'en') * 34); p.conv = 4 + rnd(k + 'cv') * 12;
+    p.prod0 = 54 + rnd(k + 'pr') * 24; p.col0 = 14 + rnd(k + 'co') * 14;
+    var v = STYLES.map(function (s) { return 8 + rnd(k + s) * 30; }), t = sum(v);
+    p.styleV = v.map(function (x) { return R(x / t * 100); });
+    p.styleSelf = STYLES[hash(k + 'self') % 5];
+  });
+  var d = PID.p01; d.dev = 71; d.edu = 64; d.eng = 74; d.styleV = [14, 12, 18, 42, 14]; d.styleSelf = 'Reading / writing'; d.col0 = 19; d.prod0 = 62;
+  PID.p21.dev = 78; PID.p32.dev = 82; PID.p32.edu = 85;
+  PEOPLE.forEach(function (p) {
+    var ev = mean(COMPS.map(function (c) { return p.sc[c.id].e; }));
+    p.evAvg = R(ev); p.promo = R(0.6 * p.dev + 0.4 * ev);
+    var m = mean(COMPS.map(function (c) { return Math.abs(p.sc[c.id].b - p.sc[c.id].e); }));
+    p.meanAbs = m;
+  });
+})();
+function gapA(p, c) { var s = p.sc[c]; return s.b - s.e; }
+function gapR(p, c) { var s = p.sc[c]; return s.p - s.e; }
+var GAP_T = 12;
+function topComps(p) { return COMPS.map(function (c) { return { c: c, a: gapA(p, c.id) }; }).sort(function (x, y) { return y.a - x.a; }); }
+
+var LAYERS = [
+  { n: 1, name: 'Sense', blurb: 'Collect evidence and synthesise feedback' },
+  { n: 2, name: 'Coach', blurb: 'One-to-one coaching and reflection' },
+  { n: 3, name: 'Craft', blurb: 'Co-create work products' },
+  { n: 4, name: 'Connect', blurb: 'Team collaboration' },
+  { n: 5, name: 'Operate', blurb: 'Workflow and decision support' }
+];
+var AGENTS = [
+  { id: 'evidenceCollector', name: 'Evidence Collector', layer: 1, arc: 'M', all: true, does: 'Gathers work output, task and communication activity for the evidence lens.' },
+  { id: 'feedbackSynthesizer', name: 'Feedback Synthesizer', layer: 1, arc: 'G', comp: ['ch'], does: 'Turns 360 feedback into a few clear themes and coaching prompts.' },
+  { id: 'messageCoach', name: 'Message Coach', layer: 2, arc: 'G', comp: ['sc'], does: 'Gives live feedback on clarity, structure and audience fit of messages and briefings.' },
+  { id: 'reflectionPartner', name: 'Reflection Partner', layer: 2, arc: 'G', comp: ['dm', 'ad'], does: 'Prompts weekly reflection against recent decisions and changes.' },
+  { id: 'narrativeDrafter', name: 'Narrative Drafter', layer: 3, arc: 'G', comp: ['sc'], does: 'Drafts strategy narratives for the person to edit and make their own.' },
+  { id: 'dataStoryteller', name: 'Data Storyteller', layer: 3, arc: 'G', comp: ['df'], does: 'Helps turn data into a short, accurate story with charts.' },
+  { id: 'ideaSparring', name: 'Idea Sparring Partner', layer: 3, arc: 'G', comp: ['in'], does: 'Challenges ideas and proposes tests that produce measurable results.' },
+  { id: 'meetingFacilitator', name: 'Meeting Facilitator', layer: 4, arc: 'M', comp: ['co'], does: 'Structures meetings, captures actions and balances who speaks.' },
+  { id: 'stakeholderMapper', name: 'Stakeholder Mapper', layer: 4, arc: 'M', comp: ['co'], does: 'Maps who needs to be involved and suggests next touchpoints.' },
+  { id: 'workflowRunner', name: 'Workflow Runner', layer: 5, arc: 'M', comp: ['ex'], does: 'Tracks commitments and automates routine follow-ups.' },
+  { id: 'decisionBriefer', name: 'Decision Briefer', layer: 5, arc: 'M', comp: ['dm'], does: 'Prepares options, risks and a recommendation for each decision.' }
+];
+var AID = {}; AGENTS.forEach(function (a) { AID[a.id] = a; });
+var ARC = { G: { id: 'G', name: 'Gabriel', cls: 'gab', does: 'Leads the people-growth agents: coaching, feedback and craft.' }, M: { id: 'M', name: 'Michael', cls: 'mic', does: 'Leads the work-flow agents: evidence, collaboration and operations.' } };
+function agentFor(cid) { return AGENTS.filter(function (a) { return a.comp && a.comp.indexOf(cid) >= 0; }); }
+function liftFor(gap) { return Math.min(14, R(gap * 0.35)); }
+
+/* seeded adoption */
+var SEED = [];
+PEOPLE.forEach(function (p) {
+  if (p.id === 'p01') { p.matched = true; return; }
+  var top = topComps(p)[0];
+  p.matched = top.a >= GAP_T && rnd(p.id + 'm') < 0.72;
+  if (p.matched && rnd(p.id + 'ad') < 0.58) {
+    var tc2 = topComps(p).filter(function (t) { return t.a >= GAP_T; }).slice(0, 2), pk = tc2[rnd(p.id + 'cp') < 0.5 ? 0 : tc2.length - 1], cands = agentFor(pk.c.id), ag = cands[Math.floor(rnd(p.id + 'ag') * cands.length)];
+    SEED.push({ pid: p.id, agent: ag.id, comp: pk.c.id, day: 18 + Math.floor(rnd(p.id + 'dy') * 40), sim: false, lift: liftFor(pk.a) });
+  }
+});
+
+/* ---------- state ---------- */
+var S = { scope: 'ent', comp: null, person: 'p01', extra: [], rejected: {}, sel: { kind: 'arc', id: 'G' } };
+function assignments() { return SEED.concat(S.extra); }
+function assignsOf(pid) { return assignments().filter(function (a) { return a.pid === pid; }); }
+function peopleIn(id) { return NODES[id].people; }
+function path(id) { var out = []; while (id) { out.unshift(NODES[id]); id = NODES[id].parent; } return out; }
+
+/* ---------- series ---------- */
+function sm(x) { return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
+function fx(as, d) { return as.reduce(function (s, a, i) { return s + (i ? 0.6 : 1) * sm((d - a.day) / 21); }, 0); }
+var cache = {};
+function series(p) {
+  var as = assignsOf(p.id), key = p.id + '|' + as.map(function (a) { return a.agent + a.day; }).join(',');
+  if (cache[key]) return cache[key];
+  var aw0 = clamp(100 - 2 * p.meanAbs, 40, 98), o = { prod: [], aw: [], rd: [], co: [], ev: null, base: { prod: [], aw: [], rd: [], co: [] }, as: as };
+  if (as.length) o.ev = [];
+  for (var d = 0; d <= 90; d++) {
+    var f = fx(as, d), nzv = function (m) { return nz(p.id + m + d, 0.9); };
+    var b = { prod: p.prod0 + 0.06 * d, aw: aw0 + 0.03 * d, rd: p.dev - 3 + 0.04 * d, co: p.col0 + 0.03 * d };
+    o.base.prod.push(b.prod); o.base.aw.push(b.aw); o.base.rd.push(b.rd); o.base.co.push(b.co);
+    o.prod.push(b.prod + 9 * f + nzv('a')); o.aw.push(b.aw + 8 * f + nzv('b')); o.rd.push(b.rd + 7 * f + nzv('c')); o.co.push(b.co + 15 * f + nzv('d'));
+    if (as.length) {
+      var a0 = as[0], f1 = sm((d - a0.day) / 21), e = p.sc[a0.comp].e;
+      o.ev.push(a0.sim ? e + a0.lift * f1 : e + a0.lift * (f1 - 1));
+    }
+  }
+  cache[key] = o; return o;
+}
+var START = Date.UTC(2026, 8, 19);
+function dateOf(d) { return new Date(START + d * 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+
+/* ---------- chart helpers ---------- */
+function radar(rows) {
+  var W = 460, H = 400, cx = 230, cy = 200, r = 135, n = COMPS.length, out = '';
+  var ang = function (i) { return -Math.PI / 2 + i * 2 * Math.PI / n; };
+  var pt = function (i, v) { var a = ang(i), rr = r * v / 100; return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; };
+  [25, 50, 75, 100].forEach(function (lv) { out += '<polygon class="grid-l" points="' + COMPS.map(function (c, i) { return pt(i, lv).join(','); }).join(' ') + '"/>'; });
+  COMPS.forEach(function (c, i) {
+    var e = pt(i, 100); out += '<line class="grid-l" x1="' + cx + '" y1="' + cy + '" x2="' + e[0] + '" y2="' + e[1] + '"/>';
+    var l = pt(i, 100), a = ang(i), cs = Math.cos(a), tx = l[0] + cs * 12, ty = l[1] + Math.sin(a) * 14 + 4, anc = Math.abs(cs) < 0.2 ? 'middle' : cs > 0 ? 'start' : 'end';
+    out += '<text class="' + (S.comp === c.id ? 'tb' : 't') + '" x="' + tx + '" y="' + ty + '" text-anchor="' + anc + '">' + esc(c.short) + '</text>';
+  });
+  function poly(key, col, dash, fill, w) {
+    var pts = COMPS.map(function (c, i) { return pt(i, rows[c.id][key]).join(','); }).join(' ');
+    var dots = COMPS.map(function (c, i) { var q = pt(i, rows[c.id][key]); return '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3.6" fill="' + col + '"/>'; }).join('');
+    return '<polygon points="' + pts + '" fill="' + col + '" fill-opacity="' + fill + '" stroke="' + col + '" stroke-width="' + w + '" stroke-dasharray="' + dash + '" stroke-linejoin="round"/>' + dots;
+  }
+  out += poly('b', 'var(--c-belief)', '7 4', 0.06, 2.4) + poly('p', 'var(--c-perc)', '2 4', 0.0, 2.4) + poly('e', 'var(--c-evid)', 'none', 0.18, 3);
+  var desc = COMPS.map(function (c) { var q = rows[c.id]; return c.name + ': belief ' + R(q.b) + ', perception ' + R(q.p) + ', evidence ' + R(q.e); }).join('; ');
+  return '<figure><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Radar chart of belief, perception and evidence across eight competencies"><title>Radar chart: belief, perception and evidence by competency. ' + esc(desc) + '</title>' + out + '</svg>' +
+    '<div class="legend"><span><i style="border-color:var(--c-belief);border-top-style:dashed"></i>Belief</span><span><i style="border-color:var(--c-perc);border-top-style:dotted"></i>Perception</span><span><i style="border-color:var(--c-evid)"></i>Evidence</span><span>Rings: 25, 50, 75, 100</span></div></figure>';
+}
+function line(o) {
+  var W = 320, H = 180, L = 34, Rr = 12, T = 18, B = 28, all = o.vals.concat(o.base || []);
+  var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all), pad = (mx - mn) * 0.15 || 2; mn = Math.floor(mn - pad); mx = Math.ceil(mx + pad);
+  var x = function (d) { return L + (W - L - Rr) * d / 90; }, y = function (v) { return T + (H - T - B) * (1 - (v - mn) / (mx - mn)); };
+  var pathOf = function (a) { return 'M' + a.map(function (v, d) { return x(d).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' L'); };
+  var s = '';
+  [mn, (mn + mx) / 2, mx].forEach(function (v) { s += '<line class="grid-l" x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="t" x="' + (L - 4) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + R(v) + '</text>'; });
+  [0, 45, 90].forEach(function (d) { s += '<text class="t" x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="' + (d === 0 ? 'start' : d === 90 ? 'end' : 'middle') + '">' + dateOf(d) + '</text>'; });
+  if (o.marker != null) {
+    var mxp = x(o.marker);
+    s += '<rect x="' + mxp + '" y="' + T + '" width="' + (W - Rr - mxp) + '" height="' + (H - T - B) + '" fill="var(--c-evid)" fill-opacity="0.08"/>';
+    s += '<line x1="' + mxp + '" x2="' + mxp + '" y1="' + (T - 4) + '" y2="' + (H - B) + '" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    s += '<text class="tb" x="' + (o.marker > 55 ? mxp - 4 : mxp + 4) + '" y="' + (T - 5) + '" text-anchor="' + (o.marker > 55 ? 'end' : 'start') + '">Agent assigned · ' + dateOf(o.marker) + '</text>';
+  }
+  if (o.base) s += '<path d="' + pathOf(o.base) + '" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 4"/>';
+  s += '<path class="ln anim" pathLength="1" d="' + pathOf(o.vals) + '" stroke="' + (o.color || 'var(--c-evid)') + '"/>';
+  var first = o.vals[0], last = o.vals[90];
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title) + '"><title>' + esc(o.title + '. ' + o.desc + ' Starts at ' + R(first) + o.unit + ' and ends at ' + R(last) + o.unit + '.') + '</title>' + s + '</svg>';
+}
+function bars(vals, labels, title) {
+  var W = 360, H = 130, L = 8, bw = (W - L * 2) / vals.length, mx = Math.max.apply(null, vals) * 1.1, s = '';
+  vals.forEach(function (v, i) { var h = (H - 30) * v / mx; s += '<rect x="' + (L + i * bw + 3) + '" y="' + (H - 20 - h) + '" width="' + (bw - 6) + '" height="' + h + '" rx="3" fill="var(--accent)"/>'; });
+  s += '<text class="t" x="' + L + '" y="' + (H - 4) + '">13 weeks ago</text><text class="t" x="' + (W - L) + '" y="' + (H - 4) + '" text-anchor="end">This week</text>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(title) + '"><title>' + esc(title + ': ' + vals.map(R).join(', ')) + '</title>' + s + '</svg>';
+}
+
+/* ---------- aggregates ---------- */
+function compAvg(ps) { var o = {}; COMPS.forEach(function (c) { o[c.id] = { b: mean(ps.map(function (p) { return p.sc[c.id].b; })), p: mean(ps.map(function (p) { return p.sc[c.id].p; })), e: mean(ps.map(function (p) { return p.sc[c.id].e; })) }; }); return o; }
+function topGaps(ps, kind) {
+  var fn = kind === 'a' ? gapA : gapR, out = [];
+  if (ps.length === 1) { COMPS.forEach(function (c) { out.push({ p: ps[0], c: c, v: fn(ps[0], c.id) }); }); }
+  else ps.forEach(function (p) { var best = null; COMPS.forEach(function (c) { var v = fn(p, c.id); if (!best || Math.abs(v) > Math.abs(best.v)) best = { p: p, c: c, v: v }; }); out.push(best); });
+  return out.sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); }).slice(0, 5);
+}
+function gapRows(items, kind) {
+  return items.map(function (it) {
+    var s = it.p.sc[it.c.id], other = kind === 'a' ? s.b : s.p, nm = kind === 'a' ? 'Belief' : 'Perception';
+    var word = kind === 'a' ? (it.v >= 0 ? 'believes higher than evidence' : 'believes lower than evidence') : (it.v >= 0 ? 'seen higher than evidence' : 'seen lower than evidence');
+    return '<li><button type="button" data-person="' + it.p.id + '"><span class="av" aria-hidden="true">' + it.p.initials + '</span><span class="grow"><b>' + esc(it.p.name) + ' · ' + esc(it.c.name) + '</b><span>' + nm + ' ' + other + ' vs evidence ' + s.e + ' · ' + word + '</span></span><span class="num ' + (it.v >= 0 ? 'pos' : 'neg') + '">' + sgn(it.v) + '</span></button></li>';
+  }).join('');
+}
+function weeklySeries(ps, getter) { var out = []; for (var i = 0; i < 13; i++) out.push(mean(ps.map(function (p) { return getter(p, i); }))); return out; }
+
+/* ---------- render: dashboard ---------- */
+function renderDash() {
+  var node = NODES[S.scope], ps = peopleIn(S.scope), pth = path(S.scope);
+  $('#dash-sub').textContent = node.name + ' · ' + ps.length + (ps.length === 1 ? ' person' : ' people') + '. Everything below reflects this scope.';
+  /* crumbs */
+  var cr = '';
+  LEVELS.forEach(function (lv, i) {
+    var n = pth.filter(function (x) { return x.level === lv; })[0];
+    if (i) cr += '<span class="sep" aria-hidden="true">›</span>';
+    cr += '<div class="crumb"><span>' + LNAME[lv] + '</span>' + (n ? '<button type="button" data-scope="' + n.id + '"' + (n.id === S.scope ? ' aria-current="true"' : '') + '>' + esc(n.name) + '</button>' : '<span class="empty">—</span>') + '</div>';
+  });
+  $('#crumbs').innerHTML = cr;
+  var kids = node.children, ch = '';
+  if (kids.length) {
+    var nextLv = NODES[kids[0]].level;
+    ch += '<span class="small muted" style="align-self:center">Drill into a ' + LNAME[nextLv].toLowerCase() + ':</span>';
+    kids.forEach(function (id) {
+      var k = NODES[id], kp = k.people, ca = compAvg(kp), tg = COMPS.map(function (c) { return { c: c, v: ca[c.id].b - ca[c.id].e }; }).sort(function (a, b) { return b.v - a.v; })[0];
+      ch += '<button type="button" data-scope="' + id + '">' + esc(k.name) + '<span class="s">' + (k.level === 'person' ? esc(PID[id].role) : kp.length + ' people · top awareness gap ' + sgn(R(tg.v)) + ' ' + esc(tg.c.short)) + '</span></button>';
+    });
+    if (S.scope !== 'ent') ch += '<button type="button" class="ghost" data-scope="' + node.parent + '">↑ Up one level</button>';
+  } else ch = '<button type="button" data-person="' + S.scope + '" class="primary">Open full profile →</button><button type="button" class="ghost" data-scope="' + node.parent + '">↑ Back to team</button>';
+  $('#chips').innerHTML = ch;
+  /* radar */
+  var ca = compAvg(ps);
+  if (!S.comp) S.comp = COMPS.slice().sort(function (a, b) { return (ca[b.id].b - ca[b.id].e) - (ca[a.id].b - ca[a.id].e); })[0].id;
+  $('#radar').innerHTML = radar(ca);
+  $('#compchips').innerHTML = COMPS.map(function (c) { return '<button type="button" class="small" data-comp="' + c.id + '" aria-pressed="' + (S.comp === c.id) + '">' + esc(c.short) + '</button>'; }).join('');
+  var q = ca[S.comp], cn = CID[S.comp].name, ag = R(q.b) - R(q.e), rg = R(q.p) - R(q.e);
+  $('#radar-callout').innerHTML = '<b>' + esc(cn) + '</b>: belief <b>' + R(q.b) + '</b>, perception <b>' + R(q.p) + '</b>, evidence <b>' + R(q.e) + '</b>. ' +
+    (ag >= 8 ? 'The ' + (ps.length > 1 ? 'group believes' : 'person believes') + ' it is stronger than the record shows: awareness gap <b>' + sgn(ag) + '</b>, reputation gap <b>' + sgn(rg) + '</b>' + (rg >= 8 ? ' (others agree with the belief).' : '.') : ag <= -8 ? 'Belief is below the evidence: awareness gap <b>' + sgn(ag) + '</b> (underestimating), reputation gap <b>' + sgn(rg) + '</b>.' : 'Lenses are close: awareness gap <b>' + sgn(ag) + '</b>, reputation gap <b>' + sgn(rg) + '</b>.');
+  /* funnel */
+  var as = assignments(), ids = {}; ps.forEach(function (p) { ids[p.id] = 1; });
+  var adopted = {}, lifted = {}; as.forEach(function (a) { if (ids[a.pid]) { adopted[a.pid] = 1; if (!a.sim && a.day <= 50) lifted[a.pid] = 1; } });
+  var gapId = ps.filter(function (p) { return topComps(p)[0].a >= GAP_T; });
+  var cnt = [ps.length, gapId.length, ps.filter(function (p) { return p.matched || adopted[p.id]; }).length, Object.keys(adopted).length, Object.keys(lifted).length];
+  var fl = ['Assessed', 'Gap identified', 'Agent matched', 'Agent adopted', 'Measurable lift'];
+  $('#funnel').innerHTML = fl.map(function (l, i) { var pc = cnt[0] ? cnt[i] / cnt[0] * 100 : 0; return '<div class="fstep"><span>' + l + '</span><div class="fbar" aria-hidden="true"><i style="width:' + pc + '%"></i></div><span><b>' + cnt[i] + '</b> <span class="muted small">' + R(pc) + '%</span></span></div>'; }).join('');
+  $('#funnel-note').textContent = 'Gap identified = any awareness gap of ' + GAP_T + '+ points. Lift is counted once an agent has been active for 40+ days.';
+  /* gaps */
+  $('#awgaps').innerHTML = gapRows(topGaps(ps, 'a'), 'a');
+  $('#rpgaps').innerHTML = gapRows(topGaps(ps, 'r'), 'r');
+  /* engagement */
+  var conv = weeklySeries(ps, function (p, i) { return p.conv * (0.85 + 0.03 * i) + nz(p.id + 'w' + i, 1.2); });
+  $('#engage').innerHTML = '<div class="tiles"><div class="tile"><b>' + R(mean(ps.map(function (p) { return p.eng; }))) + '%</b><span>Engagement score</span></div><div class="tile"><b>' + mean(conv.slice(-4)).toFixed(1) + '</b><span>Conversations per person per week</span></div><div class="tile"><b>' + ps.length + '/' + ps.length + '</b><span>Assessments complete</span></div></div>' + bars(conv, [], 'Average conversations per person per week, last 13 weeks');
+  /* promotion */
+  var cand = ps.slice().sort(function (a, b) { return b.promo - a.promo; }).slice(0, 5);
+  $('#promo').innerHTML = cand.map(function (p) {
+    var lab = p.promo >= 78 ? 'Ready now' : p.promo >= 68 ? 'Ready in 6–12 months' : 'Developing', big = topComps(p)[0].a;
+    return '<li><button type="button" data-person="' + p.id + '"><span class="av" aria-hidden="true">' + p.initials + '</span><span class="grow"><b>' + esc(p.name) + '</b><span>' + esc(p.role) + ' · ' + lab + (big >= 25 ? ' · awareness gap to address first' : '') + '</span></span><span class="num">' + p.promo + '</span></button></li>';
+  }).join('') + '<li class="small muted">Readiness score = 60% development readiness + 40% average evidence (illustrative).</li>';
+  /* collab */
+  var cs = []; for (var d = 0; d <= 90; d++) cs.push(mean(ps.map(function (p) { return series(p).co[d]; })));
+  $('#collab').innerHTML = line({ vals: cs, color: 'var(--accent)', title: 'Human–agent collaboration share, last 90 days, ' + node.name, desc: 'Share of work done jointly by a person and an agent.', unit: '%' }) +
+    '<p class="small muted">Share of work done jointly by people and agents, 90 days. Now: <b>' + R(cs[90]) + '%</b>, 90 days ago: ' + R(cs[0]) + '%. Simulated data.</p>';
+  /* force summary */
+  var mine = as.filter(function (a) { return ids[a.pid]; }), usedA = {}; mine.forEach(function (a) { usedA[a.agent] = 1; });
+  var gn = Object.keys(usedA).filter(function (k) { return AID[k].arc === 'G'; }).length + 0, mn = Object.keys(usedA).filter(function (k) { return AID[k].arc === 'M'; }).length + 1;
+  $('#forcesum').innerHTML = '<div class="tiles"><div class="tile"><b>' + (Object.keys(usedA).length + 1) + ' of ' + AGENTS.length + '</b><span>Agents active in this scope</span></div><div class="tile"><b>' + Object.keys(adopted).length + ' of ' + ps.length + '</b><span>People with an assigned agent</span></div></div><p><span class="tag gab">Gabriel</span> leads ' + gn + ' active agents · <span class="tag mic">Michael</span> leads ' + mn + '</p><p class="small muted">Evidence Collector (Michael, Layer 1) observes everyone, so it is always counted.</p><div class="next" style="margin-top:.6rem"><button type="button" data-go="force">Open the agentic force view →</button></div>';
+}
+
+/* ---------- render: profile ---------- */
+function renderProfile() {
+  var p = PID[S.person], as = assignsOf(p.id), tc = topComps(p);
+  $('#pick').value = p.id;
+  $('#phead').innerHTML = '<span class="av" aria-hidden="true">' + p.initials + '</span><div class="grow"><h3 style="font-size:1.4rem;margin:0">' + esc(p.name) + '</h3><span>' + esc(p.role) + '</span></div><div class="small muted"><div><b>Place in the org:</b> ' + esc(p.brand.name) + ' › ' + esc(p.dept.name) + ' › ' + esc(p.team.name) + '</div><div><b>Reports to:</b> ' + esc(p.reportsTo) + '</div></div>';
+  var big = tc[0];
+  $('#prof-title').textContent = big.a >= GAP_T ? p.name + ' rates ' + big.c.name + ' ' + big.a + ' points above the evidence' : p.name + ': belief and evidence are broadly aligned';
+  $('#lenses').innerHTML = COMPS.map(function (c) {
+    var s = p.sc[c.id], a = s.b - s.e, r = s.p - s.e;
+    var bar = function (v, col) { return '<div class="b"><i style="width:' + v + '%;background:' + col + '"></i></div>'; };
+    return '<div class="lens"><b>' + esc(c.name) + '</b><div class="bars" role="img" aria-label="Belief ' + s.b + ', perception ' + s.p + ', evidence ' + s.e + '">' + bar(s.b, 'var(--c-belief)') + bar(s.p, 'var(--c-perc)') + bar(s.e, 'var(--c-evid)') + '</div><div class="g"><b class="' + (a >= GAP_T ? 'pos' : '') + '">' + sgn(a) + '</b><br><span class="muted">' + s.b + ' / ' + s.p + ' / ' + s.e + '</span></div></div>';
+  }).join('');
+  var top = STYLES[p.styleV.indexOf(Math.max.apply(null, p.styleV))];
+  $('#style').innerHTML = '<p><b>' + top + '</b>: ' + STYLE_HINT[top] + '.</p>' + STYLES.map(function (s, i) { return '<div class="small">' + s + ' ' + p.styleV[i] + '%</div><div class="meter" role="img" aria-label="' + s + ' ' + p.styleV[i] + ' percent"><i style="width:' + p.styleV[i] + '%"></i></div>'; }).join('') + '<p class="small muted">Demonstrated in learning activity (fictional). Self-reported style: ' + p.styleSelf + (p.styleSelf !== top ? ' — differs from what they do.' : ' — matches.') + '</p>';
+  $('#ready').innerHTML = '<div class="small">Development readiness <b>' + p.dev + '</b>/100 (neuro-readiness assessment, fictional)</div><div class="meter" role="img" aria-label="Development readiness ' + p.dev + ' of 100"><i style="width:' + p.dev + '%"></i></div><div class="small">Educational readiness <b>' + p.edu + '</b>/100</div><div class="meter" role="img" aria-label="Educational readiness ' + p.edu + ' of 100"><i style="width:' + p.edu + '%"></i></div>';
+  $('#assigned').innerHTML = as.length ? '<ul class="list">' + as.map(function (a) {
+    var g = AID[a.agent]; return '<li><div class="av" aria-hidden="true" style="border-radius:8px">L' + g.layer + '</div><span class="grow"><b>' + esc(g.name) + ' <span class="tag ' + ARC[g.arc].cls + '">under ' + ARC[g.arc].name + '</span>' + (a.sim ? ' <span class="tag ok">Newly approved</span>' : '') + '</b><span>Layer ' + g.layer + ' · ' + esc(LAYERS[g.layer - 1].name) + ' · targets ' + esc(CID[a.comp].name) + ' · assigned ' + dateOf(a.day) + '</span></span></li>';
+  }).join('') + '</ul>' : '<p class="muted">No agents assigned yet. Review the recommendations below and approve one.</p><button type="button" class="primary" data-go="recommendations">Go to recommendations →</button>';
+}
+
+/* ---------- render: recommendations ---------- */
+function recsFor(p) {
+  return topComps(p).filter(function (t) { return t.a >= GAP_T; }).slice(0, 2).map(function (t) {
+    var cands = agentFor(t.c.id), as = assignsOf(p.id), ag = cands.filter(function (a) { return as.some(function (x) { return x.agent === a.id; }); })[0] || cands[0];
+    return { c: t.c, gap: t.a, agent: ag, lift: liftFor(t.a), key: p.id + ag.id, assigned: as.some(function (x) { return x.agent === ag.id; }) };
+  });
+}
+function renderRecs() {
+  var p = PID[S.person], recs = recsFor(p), top = STYLES[p.styleV.indexOf(Math.max.apply(null, p.styleV))];
+  $('#rec-title').textContent = recs.length ? 'Triad suggests ' + recs.length + ' agent' + (recs.length > 1 ? 's' : '') + ' for ' + p.name : 'No agent is needed for ' + p.name + ' right now';
+  $('#rec-sub').textContent = recs.length ? 'One suggestion per large awareness gap. You decide: nothing is assigned until you approve.' : 'No competency has an awareness gap of ' + GAP_T + ' or more.';
+  $('#recs').innerHTML = recs.map(function (r) {
+    var st = r.assigned ? 'approved' : S.rejected[r.key] ? 'rejected' : 'pending', g = r.agent, s = p.sc[r.c.id];
+    var foot = st === 'pending' ? '<div class="row"><button type="button" class="primary" data-approve="' + r.key + '">Approve</button><button type="button" data-reject="' + r.key + '">Reject</button></div>' :
+      st === 'approved' ? '<div class="row"><span class="tag ok">✓ Approved and assigned</span><button type="button" data-go="growth">View growth →</button><button type="button" class="ghost" data-undo="' + r.key + '">Undo</button></div>' :
+      '<div class="row"><span class="tag">Rejected</span><button type="button" class="ghost" data-undo="' + r.key + '">Reconsider</button></div>';
+    return '<article class="rec ' + (st === 'approved' ? 'done' : '') + '"><div class="row"><b style="font-size:1.1rem">' + esc(g.name) + '</b><span class="tag ' + ARC[g.arc].cls + '">under ' + ARC[g.arc].name + '</span><span class="tag">Layer ' + g.layer + ' · ' + LAYERS[g.layer - 1].name + '</span></div>' +
+      '<p><b>The gap:</b> ' + esc(r.c.name) + ': belief ' + s.b + ' vs evidence ' + s.e + ' (awareness gap <b class="pos">' + sgn(r.gap) + '</b>).</p>' +
+      '<p><b>Why it fits:</b> ' + esc(g.does) + ' ' + esc(p.name.split(' ')[0]) + ' ' + STYLE_HINT[top] + ', so a tool that works in the flow of real tasks suits them. Development readiness is ' + p.dev + '/100.</p>' +
+      '<p><b>Expected lift:</b> about <b>+' + r.lift + ' points</b> of evidence in ' + esc(r.c.name) + ' within 90 days <span class="muted small">(illustrative estimate)</span></p>' + foot + '</article>';
+  }).join('');
+}
+
+/* ---------- render: growth ---------- */
+function renderGrowth() {
+  var p = PID[S.person], o = series(p), as = o.as, a0 = as[0];
+  $('#gr-title').textContent = a0 ? (a0.sim ? 'Within 90 days of approval, ' + p.name.split(' ')[0] + '’s evidence and collaboration both rise' : p.name + '’s evidence and collaboration rose after the agent was assigned') : 'Growth over time: ' + p.name + ' has no agent yet';
+  $('#gr-sub').textContent = a0 ? p.name + ' · 90-day view, ' + dateOf(0) + ' to ' + dateOf(90) + ', 2026. Dashed grey = modelled trend without an agent.' : 'Approve a recommendation to see the before/after. Until then the lines show the underlying trend.';
+  var f = function (v) { return R(v); };
+  $('#ba').innerHTML = a0 ? '<div class="tile"><b>' + f(o.ev[0]) + ' → ' + f(o.ev[90]) + '</b><span>' + esc(CID[a0.comp].name) + ' evidence score</span></div><div class="tile"><b>' + f(o.co[0]) + '% → ' + f(o.co[90]) + '%</b><span>Human–agent collaboration share</span></div><div class="tile"><b>' + f(o.prod[0]) + ' → ' + f(o.prod[90]) + '</b><span>Productivity index</span></div><div class="tile"><b>' + f(o.rd[0]) + ' → ' + f(o.rd[90]) + '</b><span>Readiness</span></div>' :
+    '<div class="tile"><b>—</b><span>No before/after yet</span></div><div class="tile"><button type="button" class="primary" data-go="recommendations">Review recommendations</button></div>';
+  var defs = [['prod', 'Productivity index', 'var(--c-evid)', ''], ['aw', 'Awareness (100 − 2 × average gap)', 'var(--c-belief)', ''], ['rd', 'Readiness', 'var(--c-perc)', ''], ['co', 'Human–agent collaboration share', 'var(--accent)', '%']];
+  $('#charts').innerHTML = defs.map(function (d) {
+    return '<div class="panel"><h3>' + d[1] + '</h3>' + line({ vals: o[d[0]], base: a0 ? o.base[d[0]] : null, marker: a0 ? a0.day : null, color: d[2], unit: d[3], title: d[1] + ' for ' + p.name + ', 90 days' + (a0 ? ', agent assigned ' + dateOf(a0.day) : ''), desc: a0 ? 'The line rises after the agent was assigned on ' + dateOf(a0.day) + ' compared with the modelled trend without an agent.' : 'No agent assigned, so the line follows the baseline trend.' }) + '</div>';
+  }).join('');
+  $('#gr-note').textContent = a0 && a0.sim ? 'Simulated: this agent was approved just now. To show a before/after in the prototype, the timeline places the approval at ' + dateOf(a0.day) + ' and models the 90 days around it. All figures are illustrative.' : 'All figures are fictional, generated for the prototype.';
+}
+
+/* ---------- render: force ---------- */
+function served(sel) {
+  var as = assignments(), set = {};
+  if (sel.kind === 'arc') { AGENTS.filter(function (a) { return a.arc === sel.id; }).forEach(function (a) { if (a.all) PEOPLE.forEach(function (p) { set[p.id] = 1; }); }); as.forEach(function (x) { if (AID[x.agent].arc === sel.id) set[x.pid] = 1; }); }
+  else { var ag = AID[sel.id]; if (ag.all) PEOPLE.forEach(function (p) { set[p.id] = 1; }); else as.forEach(function (x) { if (x.agent === sel.id) set[x.pid] = 1; }); }
+  return PEOPLE.filter(function (p) { return set[p.id]; });
+}
+function renderForce() {
+  var as = assignments();
+  $('#arcs').innerHTML = ['G', 'M'].map(function (k) {
+    var a = ARC[k], n = AGENTS.filter(function (x) { return x.arc === k; }).length;
+    return '<button type="button" class="' + a.cls + '" data-arc="' + k + '" aria-pressed="' + (S.sel.kind === 'arc' && S.sel.id === k) + '"><b>' + a.name + ' <span class="tag ' + a.cls + '">Arc agent</span></b><span class="small muted">' + a.does + '</span><br><span class="small">' + n + ' agents · serves ' + served({ kind: 'arc', id: k }).length + ' people</span></button>';
+  }).join('');
+  $('#layers').innerHTML = LAYERS.map(function (L) {
+    return '<div class="layer"><h3>Layer ' + L.n + ' · ' + L.name + ' <span class="muted small">— ' + L.blurb + '</span></h3><div class="agents">' + AGENTS.filter(function (a) { return a.layer === L.n; }).map(function (a) {
+      var n = served({ kind: 'agent', id: a.id }).length, nw = as.filter(function (x) { return x.agent === a.id && x.sim; }).length;
+      return '<button type="button" class="' + ARC[a.arc].cls + '" data-agent="' + a.id + '" aria-pressed="' + (S.sel.kind === 'agent' && S.sel.id === a.id) + '"><b>' + a.name + '</b><span class="small muted">under ' + ARC[a.arc].name + ' · serves ' + n + (nw ? ' · <b>' + nw + ' new</b>' : '') + '</span></button>';
+    }).join('') + '</div></div>';
+  }).join('');
+  var sv = served(S.sel), nm = S.sel.kind === 'arc' ? ARC[S.sel.id].name + ' (Arc agent)' : AID[S.sel.id].name, desc = S.sel.kind === 'arc' ? ARC[S.sel.id].does : AID[S.sel.id].does;
+  $('#served').innerHTML = '<h3>' + esc(nm) + ' serves ' + sv.length + ' ' + (sv.length === 1 ? 'person' : 'people') + '</h3><p class="small muted">' + esc(desc) + '</p>' +
+    (sv.length ? '<div class="pchips">' + sv.map(function (p) { var nw = as.some(function (x) { return x.pid === p.id && x.sim && (S.sel.kind === 'agent' ? x.agent === S.sel.id : AID[x.agent].arc === S.sel.id); }); return '<button type="button" data-person="' + p.id + '">' + esc(p.name) + (nw ? ' ★ new' : '') + '</button>'; }).join('') + '</div>' : '<p>No one is served yet. Approve a recommendation on a profile to assign this agent.</p>');
+}
+
+/* ---------- guide ---------- */
+var STEPS = [
+  ['Open the enterprise dashboard: strong belief in Strategic Communication, evidence ~25 points lower.', 'Open dashboard', 'enterprise'],
+  ['Drill into the Marketing department.', 'Drill into Marketing', 'dept'],
+  ['Open Dana Okafor, the manager with the largest awareness gap.', 'Open profile', 'profile'],
+  ['Review two Gabriel recommendations and approve one.', 'Go to recommendations', 'recommendations'],
+  ['See the 90-day before/after, then the agentic force.', 'Open growth view', 'growth']
+];
+$('#guide').innerHTML = STEPS.map(function (s, i) { return '<li><span>' + esc(s[0]) + '</span><button type="button" data-step="' + i + '" class="primary">' + s[1] + '</button></li>'; }).join('');
+
+/* ---------- actions ---------- */
+function go(id) { var el = document.getElementById(id); if (!el) return; el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); var h = el.querySelector('h1,h2'); if (h) h.focus({ preventScroll: true }); }
+function setScope(id) { S.scope = id; S.comp = null; if (NODES[id].level === 'person') S.person = id; renderDash(); renderProfile(); renderRecs(); renderGrowth(); }
+function setPerson(id) { S.person = id; renderProfile(); renderRecs(); renderGrowth(); }
+function renderAll() { renderDash(); renderProfile(); renderRecs(); renderGrowth(); renderForce(); }
+function approve(key) { var p = PID[S.person], r = recsFor(p).filter(function (x) { return x.key === key; })[0]; if (!r) return; delete S.rejected[key]; S.extra.push({ pid: p.id, agent: r.agent.id, comp: r.c.id, day: 30, sim: true, lift: r.lift }); S.sel = { kind: 'agent', id: r.agent.id }; renderAll(); var b = document.querySelector('[data-go="growth"]'); if (b) b.focus(); }
+
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('button'); if (!t) return;
+  var d = t.dataset;
+  if (d.scope) { setScope(d.scope); return; }
+  if (d.comp) { S.comp = d.comp; renderDash(); var b = document.querySelector('[data-comp="' + d.comp + '"]'); if (b) b.focus(); return; }
+  if (d.person) { setPerson(d.person); renderForce(); go('profile'); return; }
+  if (d.go) { go(d.go); return; }
+  if (d.approve) { approve(d.approve); return; }
+  if (d.reject) { S.rejected[d.reject] = 1; renderRecs(); var rb = document.querySelector('[data-undo]'); if (rb) rb.focus(); return; }
+  if (d.undo) {
+    var p = PID[S.person]; delete S.rejected[d.undo];
+    S.extra = S.extra.filter(function (x) { return x.pid + x.agent !== d.undo; }); renderAll(); return;
+  }
+  if (d.arc) { S.sel = { kind: 'arc', id: d.arc }; renderForce(); var ab = document.querySelector('[data-arc="' + d.arc + '"]'); if (ab) ab.focus(); return; }
+  if (d.agent) { S.sel = { kind: 'agent', id: d.agent }; renderForce(); var gb = document.querySelector('[data-agent="' + d.agent + '"]'); if (gb) gb.focus(); return; }
+  if (d.step != null) {
+    var i = +d.step;
+    if (i === 0) { setScope('ent'); go('dashboard'); }
+    else if (i === 1) { setScope('d1'); go('dashboard'); }
+    else if (i === 2) { setScope('d1'); setPerson('p01'); renderForce(); go('profile'); }
+    else if (i === 3) { setPerson('p01'); go('recommendations'); }
+    else { setPerson('p01'); go('growth'); }
+    return;
+  }
+  if (d.act === 'reset') { S.extra = []; S.rejected = {}; S.sel = { kind: 'arc', id: 'G' }; S.person = 'p01'; setScope('ent'); renderAll(); go('start'); }
+});
+var pick = $('#pick');
+pick.innerHTML = PEOPLE.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + ' — ' + esc(p.role) + '</option>'; }).join('');
+pick.addEventListener('change', function () { setPerson(pick.value); });
+
+renderAll();
+/* reveal: charts draw when their section scrolls into view (no effect under reduced motion) */
+(function () {
+  var secs = document.querySelectorAll('section');
+  if (!('IntersectionObserver' in window)) { secs.forEach(function (s) { s.classList.add('in'); }); return; }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.2 });
+  secs.forEach(function (s) { io.observe(s); });
+})();
+})();
+</script>
+</body>
+</html>
