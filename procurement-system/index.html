@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Procurement price research: screen design</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#625f58; --card:#ffffff; --line:#e4e1d8; --accent:#3b5bdb; --accent-2:#0c8f6b; --hl:#e8edff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#151614; --fg:#ecebe6; --muted:#a3a198; --card:#1e1f1c; --line:#33342f; --accent:#8ea2f7; --accent-2:#4fd1a5; --hl:#26305e; color-scheme:dark; } }
+  *,*::before,*::after { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  nav { position:sticky; top:0; z-index:5; display:flex; gap:.25rem; overflow-x:auto; padding:.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); }
+  nav a { flex:none; padding:.3rem .7rem; border-radius:99px; color:var(--muted); text-decoration:none; font-size:.85rem; }
+  nav a:focus-visible, nav a:hover { color:var(--fg); outline:2px solid var(--accent); outline-offset:1px; }
+  section { max-width:980px; margin:0 auto; padding:4rem 1.25rem; display:flex; flex-direction:column; justify-content:center; }
+  h1 { font-size:clamp(2rem,5vw,3.25rem); line-height:1.1; margin:0 0 1rem; }
+  h2 { font-size:clamp(1.5rem,3.5vw,2.2rem); line-height:1.2; margin:0 0 1rem; }
+  p { max-width:62ch; }
+  .lede { font-size:1.2rem; color:var(--muted); }
+  .assumption { border-left:3px solid var(--accent-2); padding-left:.8rem; color:var(--muted); font-size:.92rem; }
+  figure { margin:1.5rem 0 0; padding:1.25rem; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow-x:auto; }
+  figure svg { display:block; width:100%; height:auto; min-width:520px; }
+  figcaption { color:var(--muted); font-size:.88rem; margin-top:.6rem; }
+  .node { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .node.hot { stroke:var(--accent); stroke-width:2.5; }
+  .label { fill:var(--fg); font:15px system-ui,sans-serif; text-anchor:middle; dominant-baseline:middle; }
+  .sub { fill:var(--muted); font:12.5px system-ui,sans-serif; text-anchor:middle; }
+  .num { fill:var(--accent); font:700 13px system-ui,sans-serif; text-anchor:middle; }
+  .edge { fill:none; stroke:var(--accent); stroke-width:2.5; stroke-linecap:round; stroke-dasharray:var(--len,200); stroke-dashoffset:var(--len,200); }
+  .step { opacity:0; transform:translateY(8px); }
+  .in .step { animation:rise .5s ease forwards; animation-delay:calc(var(--i,0) * .45s); }
+  .in .edge { animation:draw .6s ease forwards; animation-delay:calc(var(--i,0) * .45s + .2s); }
+  @keyframes rise { to { opacity:1; transform:none; } }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  /* mock screens */
+  .screen { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:1.5rem; box-shadow:0 6px 24px rgba(0,0,0,.08); }
+  .bar { display:flex; align-items:center; gap:.5rem; padding:.55rem 1rem; background:var(--hl); border-bottom:1px solid var(--line); font-size:.85rem; font-weight:600; }
+  .bar span.dot { width:10px; height:10px; border-radius:50%; background:var(--accent); }
+  .body { padding:1.25rem; display:grid; gap:1rem; }
+  .field { display:grid; gap:.25rem; }
+  .field b { font-size:.8rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:.55rem .8rem; background:var(--bg); }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; }
+  .btn { display:inline-block; padding:.6rem 1.1rem; border-radius:8px; background:var(--accent); color:#fff; font-weight:600; border:0; font:inherit; font-weight:600; }
+  :root[data-theme="dark"] .btn, .btn { color:#fff; }
+  @media (prefers-color-scheme: dark) { .btn { color:#10131f; } }
+  .chips { display:flex; flex-wrap:wrap; gap:.4rem; }
+  .chip { padding:.2rem .7rem; border:1px solid var(--line); border-radius:99px; font-size:.85rem; background:var(--bg); }
+  .tabs { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .tabs button { font:inherit; font-size:.9rem; padding:.35rem .9rem; border-radius:99px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  @media (prefers-color-scheme: dark) { .tabs button[aria-pressed="true"] { color:#10131f; } }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; min-width:480px; }
+  th,td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; }
+  tr.best td { background:var(--hl); }
+  .tag { font-size:.75rem; padding:.1rem .5rem; border-radius:99px; background:#0a7358; color:#fff; margin-left:.4rem; }
+  .badge { display:inline-block; font-size:.78rem; padding:.1rem .6rem; border:1px dashed var(--muted); border-radius:99px; color:var(--muted); }
+  ul.q { padding-left:1.2rem; max-width:62ch; } ul.q li { margin:.5rem 0; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .step { opacity:1; transform:none; animation:none !important; }
+    .edge { stroke-dashoffset:0; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Sections">
+  <a href="#summary">Summary</a><a href="#today">Today</a><a href="#flow">Flow</a><a href="#s1">Screen 1</a><a href="#s2">Screen 2</a><a href="#s3">Screen 3</a><a href="#open">Open questions</a>
+</nav>
+
+<section id="summary" data-section="Summary">
+  <h1>Type the item once, see every supplier's price side by side.</h1>
+  <p class="lede">The head of purchasing needs one specific item for the organization and wants to research the open market for the prices available across many suppliers. This page proposes three screens for a tool that does that. These are design sketches of a proposed tool, not a working product.</p>
+  <p class="assumption">Assumptions: the transcript says "Crisis available for the given item"; we read this as "prices". All supplier names, prices and delivery times on this page are illustrative placeholders. Anything beyond price research (shortlist, export) is our suggestion, not a stated request.</p>
+</section>
+
+<section id="today" data-section="Today">
+  <h2>Price research should not mean chasing suppliers one by one</h2>
+  <p>The client needs prices for an item across many suppliers. Doing that supplier by supplier is slow and hard to compare; the tool brings the answers into one view.</p>
+  <figure>
+    <svg viewBox="0 0 720 210" role="img" aria-labelledby="t-t t-d">
+      <title id="t-t">Before and after</title>
+      <desc id="t-d">Before: the buyer contacts supplier A, B and C separately and compares answers by hand. After: the buyer describes the item once and the tool returns one comparison.</desc>
+      <text class="sub" x="360" y="16" style="font-weight:700">ASSUMED CURRENT PROCESS</text>
+      <g class="step" style="--i:0"><rect class="node" x="20" y="30" width="130" height="50" rx="10"/><text class="label" x="85" y="55">Buyer</text></g>
+      <g class="step" style="--i:1"><rect class="node" x="280" y="30" width="130" height="50" rx="10"/><text class="label" x="345" y="55">Ask each supplier</text></g>
+      <g class="step" style="--i:2"><rect class="node" x="540" y="30" width="160" height="50" rx="10"/><text class="label" x="620" y="55">Compare by hand</text></g>
+      <path class="edge" style="--i:0;--len:130" d="M150 55 H280"/><path class="edge" style="--i:1;--len:130" d="M410 55 H540"/>
+      <text class="sub" x="360" y="125" style="font-weight:700">WITH THE TOOL</text>
+      <g class="step" style="--i:3"><rect class="node hot" x="20" y="140" width="130" height="50" rx="10"/><text class="label" x="85" y="165">Describe item</text></g>
+      <g class="step" style="--i:4"><rect class="node hot" x="280" y="140" width="130" height="50" rx="10"/><text class="label" x="345" y="165">Tool searches</text></g>
+      <g class="step" style="--i:5"><rect class="node hot" x="540" y="140" width="160" height="50" rx="10"/><text class="label" x="620" y="165">One comparison</text></g>
+      <path class="edge" style="--i:3;--len:130" d="M150 165 H280"/><path class="edge" style="--i:4;--len:130" d="M410 165 H540"/>
+    </svg>
+    <figcaption>The "current process" row is our assumption; the transcript does not describe it.</figcaption>
+  </figure>
+</section>
+
+<section id="flow" data-section="Flow">
+  <h2>The tool works in four steps: describe, search, compare, decide</h2>
+  <p>Each step is one screen or one moment. Screens 1 to 3 below show the first, third and fourth.</p>
+  <figure>
+    <svg viewBox="0 0 760 150" role="img" aria-labelledby="f-t f-d">
+      <title id="f-t">Four-step flow</title>
+      <desc id="f-d">Step 1 describe the item, step 2 the tool searches suppliers, step 3 compare prices, step 4 save a shortlist for approval.</desc>
+      <g class="step" style="--i:0"><rect class="node" x="10" y="35" width="150" height="80" rx="10"/><text class="num" x="85" y="58">1</text><text class="label" x="85" y="80">Describe</text><text class="sub" x="85" y="100">the item</text></g>
+      <path class="edge" style="--i:0;--len:60" d="M160 75 H210"/>
+      <g class="step" style="--i:1"><rect class="node" x="210" y="35" width="150" height="80" rx="10"/><text class="num" x="285" y="58">2</text><text class="label" x="285" y="80">Search</text><text class="sub" x="285" y="100">many suppliers</text></g>
+      <path class="edge" style="--i:1;--len:60" d="M360 75 H410"/>
+      <g class="step" style="--i:2"><rect class="node" x="410" y="35" width="150" height="80" rx="10"/><text class="num" x="485" y="58">3</text><text class="label" x="485" y="80">Compare</text><text class="sub" x="485" y="100">prices</text></g>
+      <path class="edge" style="--i:2;--len:60" d="M560 75 H610"/>
+      <g class="step" style="--i:3"><rect class="node" x="610" y="35" width="140" height="80" rx="10"/><text class="num" x="680" y="58">4</text><text class="label" x="680" y="80">Decide</text><text class="sub" x="680" y="100">shortlist</text></g>
+    </svg>
+    <figcaption>Step 4 is our suggestion.</figcaption>
+  </figure>
+</section>
+
+<section id="s1" data-section="Screen 1: Describe">
+  <h2>Screen 1: describe the item once, then search</h2>
+  <p>One short form: what the item is, how many, and by when. The buyer presses Search and the tool queries suppliers.</p>
+  <div class="screen" role="img" aria-label="Mock screen: a search form with item name, quantity, needed-by date, supplier scope, and a Search button. Values are examples.">
+    <div class="bar"><span class="dot"></span>New price research</div>
+    <div class="body" aria-hidden="true">
+      <div class="field"><b>Item</b><div class="box">Laboratory-grade nitrile gloves, size M</div></div>
+      <div class="cols">
+        <div class="field"><b>Quantity</b><div class="box">2,000 boxes</div></div>
+        <div class="field"><b>Needed by</b><div class="box">Within 14 days</div></div>
+        <div class="field"><b>Search scope</b><div class="chips"><span class="chip">Open market</span><span class="chip">Approved suppliers</span></div></div>
+      </div>
+      <div><span class="btn">Search suppliers</span></div>
+    </div>
+  </div>
+  <p class="assumption">Example values only. Fields (quantity, needed-by, scope) are assumed; the transcript only names "a specific item".</p>
+</section>
+
+<section id="s2" data-section="Screen 2: Compare">
+  <h2>Screen 2: compare every supplier's price in one table</h2>
+  <p>Results arrive in one table. The buyer sorts by price or by delivery time; the best match is highlighted. Try the buttons.</p>
+  <div class="screen">
+    <div class="bar"><span class="dot"></span>Results: 5 suppliers <span class="badge" style="margin-left:auto">Illustrative data</span></div>
+    <div class="body">
+      <div class="tabs" role="group" aria-label="Sort results"><span style="color:var(--muted);font-size:.9rem">Sort by</span>
+        <button type="button" data-sort="price" aria-pressed="true">Lowest price</button>
+        <button type="button" data-sort="days" aria-pressed="false">Fastest delivery</button>
+      </div>
+      <div class="tablewrap"><table>
+        <caption style="position:absolute;left:-9999px">Illustrative supplier comparison</caption>
+        <thead><tr><th>Supplier</th><th>Unit price</th><th>Delivery</th><th>Availability</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div><span class="btn">Add selected to shortlist</span></div>
+    </div>
+  </div>
+  <p class="assumption">All supplier names and figures are invented placeholders, not real quotes.</p>
+</section>
+
+<section id="s3" data-section="Screen 3: Shortlist">
+  <h2>Screen 3: save a shortlist the department can act on</h2>
+  <p>Chosen offers go into a shortlist with the reason for each choice, ready to share for approval or to start a purchase.</p>
+  <div class="screen" role="img" aria-label="Mock screen: a shortlist of two suppliers with a note field and buttons to export or send for approval. Values are examples.">
+    <div class="bar"><span class="dot"></span>Shortlist: nitrile gloves</div>
+    <div class="body" aria-hidden="true">
+      <div class="cols">
+        <div class="box"><b>Supplier D</b><br>3.95 per box &middot; 7 days<br><span class="chip">Lowest price in stock</span></div>
+        <div class="box"><b>Supplier A</b><br>4.20 per box &middot; 5 days<br><span class="chip">Balanced option</span></div>
+      </div>
+      <div class="field"><b>Note for approver</b><div class="box">Supplier D is cheapest and still meets the 14-day deadline.</div></div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap"><span class="btn">Send for approval</span><span class="chip" style="padding:.5rem 1rem">Export to spreadsheet</span></div>
+    </div>
+  </div>
+  <p class="assumption">Shortlist, approval and export are our suggestions, not requests from the client. Figures are illustrative.</p>
+</section>
+
+<section id="open" data-section="Open questions">
+  <h2>Four answers from the client will decide what we build</h2>
+  <ul class="q">
+    <li>Where should prices come from: supplier catalogs, the public web, or quote requests sent to suppliers?</li>
+    <li>Is price enough, or should the comparison also weigh delivery, quality and contract terms?</li>
+    <li>Who approves a purchase, and does the tool need to hand off to an existing purchasing system?</li>
+    <li>Does "Crisis" in the transcript mean "prices"? We assumed yes.</li>
+  </ul>
+</section>
+
+<script>
+  (function () {
+    var data = [{"n": "Supplier A", "p": 4.2, "d": 5, "a": "In stock"}, {"n": "Supplier B", "p": 3.85, "d": 12, "a": "Made to order"}, {"n": "Supplier C", "p": 4.6, "d": 2, "a": "In stock"}, {"n": "Supplier D", "p": 3.95, "d": 7, "a": "Low stock"}, {"n": "Supplier E", "p": 5.1, "d": 3, "a": "In stock"}];
+    var body = document.getElementById('rows');
+    function render(key) {
+      var s = data.slice().sort(function (a, b) { return a[key] - b[key]; });
+      body.innerHTML = '';
+      s.forEach(function (r, i) {
+        var tr = document.createElement('tr'); if (i === 0) tr.className = 'best';
+        [r.n, r.p.toFixed(2) + ' / box', r.d + ' days', r.a].forEach(function (v, j) {
+          var td = document.createElement('td'); td.textContent = v;
+          if (j === 0 && i === 0) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Best'; td.appendChild(t); }
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }
+    render('p');
+    document.querySelectorAll('[data-sort]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('[data-sort]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        render(b.getAttribute('data-sort') === 'price' ? 'p' : 'd');
+      });
+    });
+    var sections = document.querySelectorAll('section');
+    if (!('IntersectionObserver' in window)) { sections.forEach(function (s) { s.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.35 });
+    sections.forEach(function (s) { io.observe(s); });
+  })();
+</script>
+</body>
+</html>
