@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat Agent: architecture proposal</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a65; --card:#ffffff; --line:#e4e1d8; --accent:#3b5bdb; --accent-2:#0c8f6b; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#151614; --fg:#ecebe6; --muted:#9a9890; --card:#1e1f1c; --line:#33342f; --accent:#7c94f5; --accent-2:#4fd1a5; color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#151614; --fg:#ecebe6; --muted:#9a9890; --card:#1e1f1c; --line:#33342f; --accent:#7c94f5; --accent-2:#4fd1a5; color-scheme:dark; }
+  *,*::before,*::after { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  nav { position:sticky; top:0; z-index:5; display:flex; gap:.25rem; overflow-x:auto; padding:.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); }
+  nav a { flex:none; padding:.3rem .7rem; border-radius:99px; color:var(--muted); text-decoration:none; font-size:.85rem; }
+  nav a:focus-visible, nav a:hover { color:var(--fg); outline:2px solid var(--accent); outline-offset:1px; }
+  section { max-width:980px; margin:0 auto; padding:4.5rem 1.25rem; min-height:70vh; display:flex; flex-direction:column; justify-content:center; }
+  h1 { font-size:clamp(2rem,5vw,3.25rem); line-height:1.1; margin:0 0 1rem; }
+  h2 { font-size:clamp(1.5rem,3.5vw,2.2rem); line-height:1.2; margin:0 0 1rem; }
+  p { max-width:62ch; }
+  .lede { font-size:1.2rem; color:var(--muted); }
+  .assumption { border-left:3px solid var(--accent-2); padding-left:.8rem; color:var(--muted); font-size:.92rem; }
+  figure { margin:1.5rem 0 0; padding:1.25rem; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow-x:auto; }
+  figure svg { display:block; width:100%; height:auto; min-width:520px; }
+  figcaption { color:var(--muted); font-size:.88rem; margin-top:.6rem; }
+  .node { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .label { fill:var(--fg); font:14px system-ui,sans-serif; text-anchor:middle; dominant-baseline:middle; }
+  .edge { fill:none; stroke:var(--accent); stroke-width:2.5; stroke-linecap:round; stroke-dasharray:var(--len,200); stroke-dashoffset:var(--len,200); }
+  .step { opacity:0; transform:translateY(8px); }
+  .in .step { animation:rise .5s ease forwards; animation-delay:calc(var(--i,0) * .45s); }
+  .in .edge { animation:draw .6s ease forwards; animation-delay:calc(var(--i,0) * .45s + .2s); }
+  @keyframes rise { to { opacity:1; transform:none; } }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .step { opacity:1; transform:none; animation:none !important; }
+    .edge { stroke-dashoffset:0; animation:none !important; }
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.2rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
+  .card h3{margin:.1rem 0 .4rem;font-size:1.05rem}.card ul{margin:.3rem 0 0;padding-left:1.1rem}
+  table{border-collapse:collapse;width:100%;font-size:.93rem;background:var(--card);border:1px solid var(--line);border-radius:12px}
+  th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  .tag{display:inline-block;font-size:.75rem;padding:.05rem .5rem;border-radius:99px;border:1px solid var(--accent-2);color:var(--accent-2)}
+  .sub{fill:var(--muted);font:12px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle}
+  .ext{stroke:var(--accent-2)} .hi{stroke:var(--accent);stroke-width:2.5}
+  button{font:inherit;padding:.45rem .9rem;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--fg);cursor:pointer}
+  button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .stepper .s{opacity:.25;transition:opacity .3s}.stepper .s.on{opacity:1}
+  .stepper .s rect.node{stroke:var(--accent)}
+  ol.plan{counter-reset:p;list-style:none;padding:0;display:grid;gap:.8rem}
+  ol.plan li{counter-increment:p;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem .8rem 3.2rem;position:relative}
+  ol.plan li::before{content:counter(p);position:absolute;left:1rem;top:.7rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+  ol.plan li b{display:block}
+  @media (prefers-reduced-motion: reduce){.stepper .s{transition:none}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><a href="#summary">Summary</a><a href="#architecture">Architecture</a><a href="#rag">RAG</a><a href="#tools">Tools</a><a href="#tech">Tech</a><a href="#external">Integrations</a><a href="#scope">Scope</a><a href="#plan">Plan</a><a href="#questions">Questions</a></nav>
+<section id="summary" data-section="Summary">
+<h1>A chat agent is an LLM that answers from our documents and calls outside tools.</h1>
+<p class="lede">This is a research and planning proposal for issue #6: how an AI chat agent on AWS Bedrock can combine a knowledge base (RAG) with Google and other external APIs, and what a small standalone demo needs. No production implementation is proposed yet.</p>
+<div class="grid"><div class="card"><h3>1. LLM</h3>Understands the question and writes the answer (AWS Bedrock).</div><div class="card"><h3>2. Knowledge</h3>Finds relevant passages in our documents first (RAG).</div><div class="card"><h3>3. Tools</h3>Calls external APIs such as Google when documents are not enough.</div></div>
+<p class="assumption">All technology choices on this page are proposals for review, not decisions or existing capabilities.</p>
+</section>
+<section id="architecture" data-section="Architecture">
+<h2>The demo uses five layers, all on AWS except the external APIs</h2>
+<p>A request flows left to right: browser, API, orchestrator, then to the model, the knowledge base, or an action function that reaches Google. Credentials live only in the AWS-side action function.</p>
+<figure><svg viewBox="0 0 720 460" role="img" aria-labelledby="a-t a-d"><title id="a-t">Proposed demo architecture</title><desc id="a-d">A user opens a web chat UI hosted on S3 and CloudFront. Messages go through API Gateway and Lambda to an agent orchestrator using a Bedrock foundation model. The orchestrator queries a Bedrock Knowledge Base backed by S3 documents and a vector store, and invokes an action Lambda that calls a Google API using OAuth. CloudWatch collects logs.</desc><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs><g class="step" style="--i:0"><rect class="node" x="10" y="150" width="120" height="60" rx="10"/><text class="label" x="70.0" y="172.0">User</text><text class="sub" x="70.0" y="190.0">browser chat</text></g><path class="edge" style="--i:0;--len:50" d="M130 180H170" marker-end="url(#ar)"/><g class="step" style="--i:1"><rect class="node" x="170" y="150" width="130" height="60" rx="10"/><text class="label" x="235.0" y="172.0">Web chat UI</text><text class="sub" x="235.0" y="190.0">S3 + CloudFront</text></g><path class="edge" style="--i:1;--len:50" d="M300 180H340" marker-end="url(#ar)"/><g class="step" style="--i:2"><rect class="node" x="340" y="150" width="130" height="60" rx="10"/><text class="label" x="405.0" y="172.0">API Gateway</text><text class="sub" x="405.0" y="190.0">+ Lambda</text></g><path class="edge" style="--i:2;--len:50" d="M470 180H510" marker-end="url(#ar)"/><g class="step" style="--i:3"><rect class="node hi" x="510" y="140" width="200" height="80" rx="10"/><text class="label" x="610.0" y="172.0">Agent orchestrator</text><text class="sub" x="610.0" y="190.0">Bedrock Agent or Converse API</text></g><path class="edge" style="--i:3;--len:50" d="M610 140V100" marker-end="url(#ar)"/><g class="step" style="--i:4"><rect class="node" x="510" y="30" width="200" height="70" rx="10"/><text class="label" x="610.0" y="57.0">Bedrock model</text><text class="sub" x="610.0" y="75.0">foundation LLM</text></g><path class="edge" style="--i:4;--len:50" d="M610 220V260" marker-end="url(#ar)"/><g class="step" style="--i:5"><rect class="node" x="510" y="260" width="200" height="60" rx="10"/><text class="label" x="610.0" y="282.0">Knowledge Base</text><text class="sub" x="610.0" y="300.0">S3 docs + vector store</text></g><path class="edge" style="--i:5;--len:250" d="M510 205H490V345H340" marker-end="url(#ar)"/><g class="step" style="--i:6"><rect class="node" x="170" y="320" width="170" height="50" rx="10"/><text class="label" x="255.0" y="337.0">Action Lambda</text><text class="sub" x="255.0" y="355.0">calls external APIs</text></g><path class="edge" style="--i:6;--len:40" d="M255 370V395" marker-end="url(#ar)"/><g class="step" style="--i:7"><rect class="node ext" x="130" y="395" width="250" height="50" rx="10"/><text class="label" x="255.0" y="412.0">Google API (OAuth)</text><text class="sub" x="255.0" y="430.0">Calendar / Search — external</text></g><g class="step" style="--i:7"><rect class="node" x="10" y="320" width="140" height="50" rx="10"/><text class="label" x="80.0" y="337.0">CloudWatch</text><text class="sub" x="80.0" y="355.0">logs & traces</text></g></svg><figcaption>Proposed architecture. Boxes with a green outline are outside AWS. Orchestrator choice (managed Bedrock Agent vs. our own loop on the Converse API) is an open question.</figcaption></figure>
+</section>
+<section id="rag" data-section="RAG">
+<h2>RAG lets the model answer from our documents, not from memory</h2>
+<p>Documents are prepared once. At question time, only the few best-matching passages are added to the prompt, so answers can cite a source and stay current when documents change.</p>
+<figure><svg viewBox="0 0 720 220" role="img" aria-labelledby="r-t r-d"><title id="r-t">RAG pipeline</title><desc id="r-d">Ingest: documents in S3 are chunked, embedded and stored in a vector store. Ask: the question retrieves the best matching chunks, which are added to the prompt so the model answers with sources.</desc><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs><text class="sub" x="10" y="14" style="text-anchor:start">A. Ingest (once)</text><g class="step" style="--i:0"><rect class="node" x="10" y="30" width="150" height="60" rx="10"/><text class="label" x="85.0" y="52.0">Documents</text><text class="sub" x="85.0" y="70.0">in S3</text></g><path class="edge" style="--i:0;--len:30" d="M160 60H190" marker-end="url(#ar)"/><g class="step" style="--i:1"><rect class="node" x="190" y="30" width="150" height="60" rx="10"/><text class="label" x="265.0" y="52.0">Chunk</text><text class="sub" x="265.0" y="70.0">split into passages</text></g><path class="edge" style="--i:1;--len:30" d="M340 60H370" marker-end="url(#ar)"/><g class="step" style="--i:2"><rect class="node" x="370" y="30" width="150" height="60" rx="10"/><text class="label" x="445.0" y="52.0">Embed</text><text class="sub" x="445.0" y="70.0">Bedrock embeddings</text></g><path class="edge" style="--i:2;--len:30" d="M520 60H550" marker-end="url(#ar)"/><g class="step" style="--i:3"><rect class="node" x="550" y="30" width="150" height="60" rx="10"/><text class="label" x="625.0" y="52.0">Vector store</text><text class="sub" x="625.0" y="70.0">searchable index</text></g><text class="sub" x="10" y="130" style="text-anchor:start">B. Ask (every question)</text><g class="step" style="--i:4"><rect class="node" x="10" y="146" width="150" height="60" rx="10"/><text class="label" x="85.0" y="168.0">Question</text><text class="sub" x="85.0" y="186.0">user message</text></g><path class="edge" style="--i:4;--len:30" d="M160 176H190" marker-end="url(#ar)"/><g class="step" style="--i:5"><rect class="node hi" x="190" y="146" width="150" height="60" rx="10"/><text class="label" x="265.0" y="168.0">Retrieve</text><text class="sub" x="265.0" y="186.0">top matching chunks</text></g><path class="edge" style="--i:5;--len:30" d="M340 176H370" marker-end="url(#ar)"/><g class="step" style="--i:6"><rect class="node" x="370" y="146" width="150" height="60" rx="10"/><text class="label" x="445.0" y="168.0">Prompt</text><text class="sub" x="445.0" y="186.0">question + chunks</text></g><path class="edge" style="--i:6;--len:30" d="M520 176H550" marker-end="url(#ar)"/><g class="step" style="--i:7"><rect class="node" x="550" y="146" width="150" height="60" rx="10"/><text class="label" x="625.0" y="168.0">Answer</text><text class="sub" x="625.0" y="186.0">LLM, with sources</text></g></svg><figcaption>Bedrock Knowledge Bases can manage chunking, embedding and retrieval; this is the proposed path to confirm in the spike.</figcaption></figure>
+</section>
+<section id="tools" data-section="Tool selection">
+<h2>The agent chooses tools by reading their descriptions</h2>
+<p>Each tool is described to the model by a name, a plain-language purpose and its inputs. The model decides which to call; our code performs the call and returns the result. Step through one illustrative exchange.</p>
+<figure class="stepper"><svg viewBox="0 0 720 255" role="img" aria-labelledby="s-t s-d"><title id="s-t">Tool-use loop, six steps</title><desc id="s-d">1  Prompt: User asks: "What is our leave policy, and am I free Friday?" 2  Model reasons: Model sees the question plus the list of available tools and their descriptions. 3  Picks tools: It requests: search_knowledge_base(leave policy) and get_calendar(Friday). 4  Code runs them: Our Lambda executes the calls; the model never holds the credentials. 5  Results return: Policy passages and free/busy data go back to the model. 6  Final answer: Model writes one answer grounded in both results.</desc><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs><g class="s on" data-k="0"><rect class="node" x="10" y="10" width="215" height="105" rx="10"/><text class="label" x="117" y="32" style="font-weight:700">1  Prompt</text><text class="sub" x="117" y="55">User asks: "What is our leave</text><text class="sub" x="117" y="71">policy, and am I free Friday?"</text></g><g class="s" data-k="1"><rect class="node" x="245" y="10" width="215" height="105" rx="10"/><text class="label" x="352" y="32" style="font-weight:700">2  Model reasons</text><text class="sub" x="352" y="55">Model sees the question plus</text><text class="sub" x="352" y="71">the list of available tools</text><text class="sub" x="352" y="87">and their descriptions.</text></g><g class="s" data-k="2"><rect class="node" x="480" y="10" width="215" height="105" rx="10"/><text class="label" x="587" y="32" style="font-weight:700">3  Picks tools</text><text class="sub" x="587" y="55">It requests:</text><text class="sub" x="587" y="71">search_knowledge_base(leave</text><text class="sub" x="587" y="87">policy) and</text><text class="sub" x="587" y="103">get_calendar(Friday).</text></g><g class="s" data-k="3"><rect class="node" x="10" y="135" width="215" height="105" rx="10"/><text class="label" x="117" y="157" style="font-weight:700">4  Code runs them</text><text class="sub" x="117" y="180">Our Lambda executes the calls;</text><text class="sub" x="117" y="196">the model never holds the</text><text class="sub" x="117" y="212">credentials.</text></g><g class="s" data-k="4"><rect class="node" x="245" y="135" width="215" height="105" rx="10"/><text class="label" x="352" y="157" style="font-weight:700">5  Results return</text><text class="sub" x="352" y="180">Policy passages and free/busy</text><text class="sub" x="352" y="196">data go back to the model.</text></g><g class="s" data-k="5"><rect class="node" x="480" y="135" width="215" height="105" rx="10"/><text class="label" x="587" y="157" style="font-weight:700">6  Final answer</text><text class="sub" x="587" y="180">Model writes one answer</text><text class="sub" x="587" y="196">grounded in both results.</text></g></svg><div style="margin-top:.8rem;display:flex;gap:.6rem;align-items:center"><button id="prev" type="button">Back</button><button id="next" type="button">Next step</button><span id="stat" aria-live="polite" class="sub" style="text-anchor:start;fill:var(--muted)">Step 1 of 6</span></div>
+<figcaption>Illustrative example prompt and tool names, not real data. Without JavaScript or with reduced motion, all steps are shown.</figcaption></figure>
+</section>
+<section id="tech" data-section="Technology and AWS services">
+<h2>A handful of managed AWS services and a static web page cover the demo</h2>
+<div class="tw"><table><thead><tr><th>Need</th><th>Proposed choice</th><th>Why</th></tr></thead><tbody>
+<tr><td>LLM</td><td>Amazon Bedrock foundation model</td><td>Managed access; no model hosting. Model and Region to be confirmed for the account.</td></tr>
+<tr><td>Agent loop</td><td>Bedrock Agents, or Converse API tool use in Lambda</td><td>Managed vs. full control; pick in step 2.</td></tr>
+<tr><td>Knowledge base</td><td>Bedrock Knowledge Bases + S3 documents</td><td>Managed ingestion and retrieval.</td></tr>
+<tr><td>Vector store</td><td>Option offered by Knowledge Bases (e.g. OpenSearch Serverless)</td><td>To confirm; cost should be checked.</td></tr>
+<tr><td>Compute / API</td><td>Lambda + API Gateway</td><td>Serverless, nothing to run.</td></tr>
+<tr><td>Front end</td><td>Static HTML/JS on S3 + CloudFront</td><td>Simple chat box.</td></tr>
+<tr><td>Secrets and access</td><td>Secrets Manager, IAM roles</td><td>Keeps Google credentials off the browser.</td></tr>
+<tr><td>Observability</td><td>CloudWatch</td><td>See which tools were called.</td></tr>
+<tr><td>Infra as code</td><td>AWS CDK or SAM (to decide)</td><td>Repeatable, deletable demo.</td></tr></tbody></table></div>
+</section>
+<section id="external" data-section="External integrations">
+<h2>Google integration needs an account, credentials and user consent</h2>
+<div class="grid"><div class="card"><h3>Google side</h3><ul><li>Google Cloud project with the chosen API enabled</li><li>OAuth consent screen and client</li><li>Minimum read-only scopes</li><li>A test account for the demo</li></ul></div>
+<div class="card"><h3>AWS side</h3><ul><li>Secrets Manager entry for client secret / tokens</li><li>Action Lambda with least-privilege IAM role</li><li>Egress to Google APIs over HTTPS</li></ul></div>
+<div class="card"><h3>Agent side</h3><ul><li>Tool schema: name, purpose, inputs</li><li>Timeouts and error messages the model can read</li><li>Allow-list: read-only tools only</li></ul></div></div>
+<p class="assumption">Assumption: the first Google tool is a read-only calendar lookup. Another Google API or a non-Google API (e.g. a public REST service) is equally possible.</p>
+</section>
+<section id="scope" data-section="Demo scope">
+<h2>The demo scope is deliberately small</h2>
+<div class="grid"><div class="card"><h3>In scope</h3><ul><li>Web chat box with streaming or simple replies</li><li>Answers from a small set of sample documents, with sources</li><li>One or two read-only external tools</li><li>Visible log of which tool was used</li><li>Deployable and removable from code</li></ul></div>
+<div class="card"><h3>Out of scope</h3><ul><li>Production hardening, scaling, SLAs</li><li>Real user data or confidential documents</li><li>Write actions (sending email, booking)</li><li>Multi-user login and roles</li><li>Integration into the existing roster app</li></ul></div></div>
+</section>
+<section id="plan" data-section="Implementation plan">
+<h2>Implementation runs in six ordered steps</h2>
+<p>Durations are not estimated here; the team should size each step.</p>
+<ol class="plan">
+<li><b>Set up the AWS account and access</b>Pick Region, request Bedrock model access, create IAM roles and an IaC project.</li>
+<li><b>Prove the LLM call</b>Send a prompt through Lambda to Bedrock; decide managed Agent vs. own loop.</li>
+<li><b>Add the knowledge base</b>Upload sample documents to S3, create the Knowledge Base, check answers cite sources.</li>
+<li><b>Add one external tool</b>Google project, OAuth, secret in Secrets Manager, action Lambda, tool description.</li>
+<li><b>Connect the chat UI</b>API Gateway endpoint and a static page with a visible tool log.</li>
+<li><b>Test, review, hand over</b>Scripted test questions, logs check, cost and security review, clean-up instructions.</li></ol>
+</section>
+<section id="questions" data-section="Open questions">
+<h2>Four decisions need a reviewer</h2>
+<ol><li>Which Google API should the first tool use?</li><li>Managed Bedrock Agent, or our own tool loop? Recommended: start with the Converse API loop for visibility, then compare.</li><li>Which AWS account and Region, and is the chosen model available there?</li><li>Which sample documents may be used for the knowledge base?</li></ol>
+</section>
+<script>
+  // Reveal each section's visuals when it scrolls into view. With reduced motion the CSS shows final states.
+  (function () {
+    var sections = document.querySelectorAll('section');
+    if (!('IntersectionObserver' in window)) { sections.forEach(function (s) { s.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.35 });
+    sections.forEach(function (s) { io.observe(s); });
+  })();
+
+(function(){var g=document.querySelectorAll('.stepper .s');var k=0,stat=document.getElementById('stat');
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function show(){g.forEach(function(e,i){e.classList.toggle('on',i<=k)});stat.textContent='Step '+(k+1)+' of '+g.length;}
+if(reduce){k=g.length-1;}show();
+document.getElementById('next').onclick=function(){k=(k+1)%g.length;show()};
+document.getElementById('prev').onclick=function(){k=Math.max(0,k-1);show()};})();</script>
+</body>
+</html>
