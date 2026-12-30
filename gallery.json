@@ -32,6 +32,14 @@
       "kind": "Presentation",
       "made_by": "solution-presenter agent",
       "published": "2026-12-21"
+    },
+    {
+      "path": "qa-agents-showing-evidence-through-portal/",
+      "title": "QA agents showing evidence through portal",
+      "summary": "This is a demonstration of trust but verify with the agents",
+      "kind": "Artifact",
+      "made_by": "qa-engineer agent",
+      "published": "2026-12-30"
     }
   ]
 }
